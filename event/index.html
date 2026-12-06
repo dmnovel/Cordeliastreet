@@ -1759,7 +1759,8 @@ gtag('js',new Date());
 const dmLaunchMode=(navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: minimal-ui)').matches)?'pwa':'browser';
 gtag('set',{launch_mode:dmLaunchMode});
 gtag('config','G-HQ25VZNV5H');
-gtag('event','saldeul_launch',{launch_mode:dmLaunchMode});</script>
+gtag('event','saldeul_launch',{launch_mode:dmLaunchMode});
+if(dmLaunchMode==='pwa'){gtag('event','saldeul_pwa_launch',{launch_mode:dmLaunchMode});}</script>
 <style id="event-special-one-row-balanced">
 .card .event-badges:has(.special-type){display:flex!important;flex-wrap:nowrap!important;gap:6px!important;width:100%!important;max-width:none!important;}
 .card .event-badges:has(.special-type) .event-badge{box-sizing:border-box!important;white-space:nowrap!important;flex:0 1 auto!important;padding:0 10px!important;}
