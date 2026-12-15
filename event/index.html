@@ -2260,4 +2260,27 @@ render();
  new MutationObserver(renderGoal).observe(mount,{childList:true});
  renderGoal();
 })();
-</script></body></html>
+</script><script id="saldeul-event-history-placeholder">
+(function(){
+  const body=document.getElementById('historyModalBody');
+  if(!body)return;
+  function hidePlaceholder(){
+    let removed=false;
+    for(const row of body.querySelectorAll('.history-row')){
+      if(row.querySelector('.history-date')?.textContent.trim()==='202612' &&
+         row.querySelector('.history-rate')?.textContent.trim()==='진행'){
+        row.remove();removed=true;
+      }
+    }
+    if(removed&&!body.children.length){
+      const empty=document.createElement('div');
+      empty.className='history-empty';
+      empty.textContent='정리된 과거 할인율이 없습니다.';
+      body.appendChild(empty);
+    }
+  }
+  new MutationObserver(hidePlaceholder).observe(body,{childList:true});
+  hidePlaceholder();
+})();
+</script>
+</body></html>
