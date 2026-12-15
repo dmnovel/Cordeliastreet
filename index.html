@@ -1696,7 +1696,7 @@ html[data-theme="dark"] .keyword-chip .keyword-chip-remove:hover,html[data-theme
 /* 독립 버전 확인: 기존 manifest, 저장 키 및 게임/이벤트 데이터 수정 없음 */
 (function(){
   'use strict';
-  var VERSION='20261214-markdown-wave3-1';
+  var VERSION='20261216-master-history-v30';
   var last=0,checking=false;
   function check(){
     if(checking || Date.now()-last<12000) return;
@@ -2438,6 +2438,87 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 </script>
 
+
+<style id="saldeul-milgal-style">
+#list button.milgal-title{background:none;border:0;padding:0;color:inherit;text-align:left;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:.18em;cursor:pointer;max-width:100%}
+#list button.milgal-title:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#milgal-dialog{box-sizing:border-box;width:min(92vw,360px);padding:19px;border:1px solid #c6d8ca;border-radius:15px;background:#fff;color:#244633;box-shadow:0 12px 40px #0004}
+#milgal-dialog::backdrop{background:#0006}
+#milgal-dialog .milgal-dialog-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+#milgal-dialog h2{font-size:1.18rem;margin:0;min-width:max-content;white-space:nowrap}
+#milgal-dialog p{margin:0 0 14px;font-size:.9rem}
+#milgal-dialog button{width:auto!important;min-width:0!important;flex:0 0 auto;background:transparent;color:inherit;border:1px solid currentColor;border-radius:7px;padding:6px 10px;cursor:pointer}
+#milgal-dialog a{display:block;text-decoration:none;color:inherit;background:#eef7f0;border:1px solid #c6d8ca;border-radius:9px;padding:11px 13px;margin:8px 0 0}
+#milgal-dialog a:hover{background:#dcefe2}
+html[data-theme="dark"] #milgal-dialog{background:#202720;color:#e6f0e8;border-color:#596e5e}
+html[data-theme="dark"] #milgal-dialog a{background:#2c3d32;border-color:#596e5e}
+</style>
+<dialog id="milgal-dialog" aria-labelledby="milgal-dialog-title">
+  <div class="milgal-dialog-head"><h2 id="milgal-dialog-title">밀갈애</h2><button type="button" autofocus>닫기</button></div>
+  <p>이한 · 202512 합본 50% · 9,810원</p>
+  <a href="https://ridibooks.com/books/4573000033" target="_blank" rel="noopener noreferrer">밀애(密愛) · 리디에서 보기 ↗</a>
+  <a href="https://ridibooks.com/books/4573000037" target="_blank" rel="noopener noreferrer">갈애(渴愛) · 리디에서 보기 ↗</a>
+</dialog>
+<script id="saldeul-milgal-202512">
+(function(){
+  'use strict';
+  const list=document.getElementById('list'), dialog=document.getElementById('milgal-dialog');
+  if(!list||!dialog)return;
+  const active=()=>{const s=window.__dmState;return !!s&&!s.showFavorites&&s.selectedHistoryDates?.size===1&&s.selectedHistoryDates.has('202512');};
+  const bound=new WeakSet();
+  function enableSearch(){
+    const item=window.__dmState?.items?.find(i=>String(i.workId)==='W11855');
+    if(!item||bound.has(item))return;
+    const searchTitle=item._titleNorm;
+    if(typeof searchTitle!=='string')return;
+    bound.add(item);
+    Object.defineProperty(item,'_titleNorm',{configurable:true,enumerable:true,get(){return active()?searchTitle+' 밀갈애 갈애':searchTitle;}});
+  }
+  let trigger=null;
+  function show(triggerButton){
+    if(dialog.open)return;
+    trigger=triggerButton;
+    dialog.showModal();
+  }
+  dialog.querySelector('button').addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+  dialog.addEventListener('close',()=>{if(trigger?.isConnected)trigger.focus();});
+  function paint(){
+    enableSearch();
+    if(!active())return;
+    const card=list.querySelector('.card[data-work-id="W11855"]'), old=card?.querySelector('.book-title');
+    if(!old||old.classList.contains('milgal-title'))return;
+    const title=document.createElement('button');
+    title.type='button';title.className='book-title milgal-title';title.textContent='밀갈애';
+    title.setAttribute('aria-haspopup','dialog');
+    title.addEventListener('click',()=>show(title));
+    old.replaceWith(title);
+    const cover=card.querySelector('a.book-cover');
+    if(cover){cover.href='#milgal-dialog';cover.removeAttribute('target');cover.setAttribute('aria-label','밀갈애 작품 선택');cover.addEventListener('click',e=>{e.preventDefault();show(cover);});}
+  }
+  new MutationObserver(paint).observe(list,{childList:true});
+  document.addEventListener('click',enableSearch,true);
+  document.addEventListener('keydown',enableSearch,true);
+  const history=document.getElementById('historyModalBody'), historyTitle=document.getElementById('historyModalTitle');
+  if(history&&historyTitle){
+    new MutationObserver(()=>{
+      const t=historyTitle.textContent.trim();
+      const isMil=t==='개정2판 | 밀애(密愛)', isGal=t==='개정2판 | 갈애(渴愛)';
+      if(isMil&&active())historyTitle.textContent='밀갈애';
+      if(!isGal)return;
+      const hasBundle=window.__dmState?.items?.some(i=>String(i.workId)==='W11855'&&i._historyItems?.some(h=>h.date==='202512'));
+      const hasRow=[...history.querySelectorAll('.history-date')].some(e=>e.textContent.trim()==='202512');
+      if(hasBundle&&!hasRow){
+        const row=document.createElement('div');row.className='history-row';
+        const date=document.createElement('span');date.className='history-date';date.textContent='202512';
+        const rate=document.createElement('span');rate.className='history-rate';rate.textContent='50% (밀갈애 합본)';
+        row.append(date,rate);history.prepend(row);
+      }
+    }).observe(history,{childList:true});
+  }
+  paint();
+})();
+</script>
 
 </body></html>
 
