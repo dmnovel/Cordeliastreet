@@ -2180,7 +2180,7 @@ function render(){
   const period=pair[0]===pair[1]?pair[0]:pair.join('-');
   const selectedRows=allSelected?allRows:snapshot[period];
   const pickRows=[...(selectedRows?.[kind]||[])].sort((a,b)=>b[3]-a[3] || pickTitleOrder.compare(a[0],b[0]) || pickTitleOrder.compare(a[1],b[1]));
-  const periodLabel=(allSelected?'전체: ':'')+selectedLabel(...pair)+(pair[0]<='20261215' && pair[1]>='20261215' && selectedRows?' (중간 집계)':'');
+  const periodLabel=(allSelected?'전체: ':'')+selectedLabel(...pair)+(pair[0]<='20261215' && pair[1]>='20261215' && selectedRows?' | 00시 집계 기준':'');
   calendarRender();
   document.querySelectorAll('[data-tp-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tpTab===kind)));
   document.querySelectorAll('[data-tp-note]').forEach(n=>{n.textContent=(()=>{
@@ -2283,4 +2283,101 @@ render();
   hidePlaceholder();
 })();
 </script>
+<style id="saldeul-unavailable-cart-style">
+.dm-cart-unavailable{border-top:1px solid #a19a8a66;padding:.55rem 0 .45rem;margin:.6rem 0;font-size:.86rem}
+.dm-cart-unavailable summary{cursor:pointer;font-weight:700;padding:.3rem 0}
+.dm-cart-unavailable .cart-item{margin-top:.45rem;padding:.5rem .3rem}
+.dm-cart-unavailable .cart-item-title{overflow-wrap:anywhere}
+.dm-cart-unavailable .dm-gone-remove{flex:none;min-height:34px}
+</style>
+<script id="saldeul-unavailable-cart-removal">
+(function(){
+  'use strict';
+  const key='dm_202608_onepick_event_cart';
+  const mounts=[document.getElementById('cartMount'),document.getElementById('desktopCartMount')].filter(Boolean);
+  const opened=new WeakMap();
+  const kind=i=>String(i.workId||i.link||`${i.title}__${i.author}`);
+  let catalogPromise=null;
+  // The protected catalog is fetched only when a user expands this section.
+  function catalog(){
+    if(!catalogPromise)catalogPromise=(async()=>{
+      const r=await fetch('../bbe40a011548c364.bin');
+      if(!r.ok)throw Error('catalog');
+      let x=await r.json();
+      if(x?.__dm_enc===1){
+        const from64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+        const ck=await crypto.subtle.importKey('raw',Uint8Array.from("fe6d8dac744fb58d2d956a5ecab60acc97f414e48bb8f99b18ec1539fa8ecab8".match(/../g),x=>parseInt(x,16)),{name:'AES-GCM'},false,['decrypt']);
+        x=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:from64(x.iv)},ck,from64(x.data))));
+      }
+      if(!Array.isArray(x))throw Error('catalog');
+      return new Map(x.map(i=>[kind(i),i]));
+    })().catch(()=>new Map());
+    return catalogPromise;
+  }
+  function recent(k){
+    try{
+      const x=JSON.parse(localStorage.getItem('dm_recent_viewed_works_v1')||'null');
+      const rows=Array.isArray(x)?x:(x?.items||[]);
+      return rows.find(r=>String(r.workId||r.id||r.key||'')===k);
+    }catch{}
+  }
+  function read(){
+    try{const raw=localStorage.getItem(key);const rows=JSON.parse(raw||'[]');return Array.isArray(rows)?{raw,rows}:null;}catch{return null;}
+  }
+  function remove(id){
+    const before=read();
+    if(!before||!before.rows.some(r=>String(r)===id))return;
+    if(window.__dmState?.items?.some(i=>kind(i)===id))return;
+    const next=JSON.stringify(before.rows.filter(r=>String(r)!==id));
+    try{localStorage.setItem(key,next)}catch{alert('장바구니 변경을 저장하지 못했어요.');return;}
+    try{if(typeof window.gtag==='function')window.gtag('event','cart_remove',{method:'unavailable_cart',work_id:id});}catch{}
+    window.dispatchEvent(new StorageEvent('storage',{key,oldValue:before.raw,newValue:next,storageArea:localStorage,url:location.href}));
+  }
+  function paint(mount){
+    const list=mount.querySelector('.cart-list'), s=window.__dmState;
+    if(!list||!s?.items?.length||mount.querySelector('.dm-cart-unavailable'))return;
+    const saved=read();
+    if(!saved?.rows.length)return;
+    const current=new Set(s.items.map(kind));
+    const ids=[...new Set(saved.rows.map(String))].filter(id=>!current.has(id));
+    if(!ids.length)return;
+    const empty=list.querySelector('.cart-empty');
+    if(empty)empty.textContent='현재 행사에서 구매할 수 있는 작품이 없어요.';
+    const details=document.createElement('details');details.className='dm-cart-unavailable';
+    details.open=!!opened.get(mount);
+    const title=document.createElement('summary');
+    title.textContent=`현재 목록에 없는 작품 ${ids.length}개 · 합계 제외`;
+    const rows=document.createElement('div');
+    const labels=new Map();
+    for(const id of ids){
+      const line=document.createElement('div');line.className='cart-item';
+      const info=document.createElement('div');
+      const label=document.createElement('p');label.className='cart-item-title';
+      const old=recent(id);
+      label.textContent=old?.title||`작품 ${id}`;
+      const meta=document.createElement('p');meta.className='cart-item-meta';
+      meta.textContent=old?.author||'현재 행사 목록에 없음';
+      labels.set(id,{label,meta});
+      const b=document.createElement('button');b.type='button';b.className='remove-btn dm-gone-remove';b.textContent='빼기';b.dataset.unavailableCartId=id;
+      const labelButton=()=>{b.setAttribute('aria-label',label.textContent+' 장바구니에서 빼기');};
+      labelButton();
+      b.addEventListener('click',()=>remove(id));
+      info.append(label,meta);line.append(info,b);rows.appendChild(line);
+      labels.get(id).button=b;labels.get(id).labelButton=labelButton;
+    }
+    const getNames=()=>catalog().then(data=>{
+      if(!details.isConnected)return;
+      for(const [id,{label,meta,labelButton}] of labels){const found=data.get(id);if(found?.title){label.textContent=found.title;meta.textContent=found.author||'현재 행사 목록에 없음';labelButton();}}
+    });
+    details.append(title,rows);list.after(details);
+    details.addEventListener('toggle',()=>{opened.set(mount,details.open);if(details.open)getNames();});
+    if(details.open)getNames();
+  }
+  for(const m of mounts){
+    new MutationObserver(()=>paint(m)).observe(m,{childList:true});
+    paint(m);
+  }
+})();
+</script>
+
 </body></html>
