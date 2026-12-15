@@ -2028,6 +2028,20 @@ document.addEventListener('click',function(e){
   getItems();
   document.addEventListener('click',function(e){
     const link=e.target.closest?.('.book-title[href],.book-cover[href]');if(link)rememberFromCard(link.closest('.card'),link);
+    const pickLink=e.target.closest?.('.tp-card a.tp-entry[href]');
+    if(pickLink){
+      const title=String(pickLink.querySelector('.tp-title')?.textContent||'').trim();
+      const author=String(pickLink.querySelector('.tp-author')?.textContent||'').trim();
+      const href=pickLink.href;
+      if(title&&href){
+        const fid=identity({title,author});
+        const items=getItems();
+        const prior=items.find(item=>identity(item)===fid);
+        const workId=prior?.workId||'';
+        const fresh={key:prior?.key||workId||href,workId,title,author,href,seenAt:Date.now()};
+        saveItems([fresh,...items.filter(item=>identity(item)!==fid)]);
+      }
+    }
     const action=e.target.closest?.('.history-btn,.favorite-toggle,.favorite-action-btn,.cart-btn');if(action&&!action.disabled&&!action.classList.contains('disabled'))rememberFromCard(action.closest('.card'),null);
     const remove=e.target.closest?.('.remove-btn[data-remove-id]');if(remove){const row=remove.closest?.('.cart-item');if(row){const title=String(row.querySelector('.cart-item-title')?.textContent||'').trim();const meta=String(row.querySelector('.cart-item-meta')?.textContent||'').trim();const author=meta.split('·')[0].trim();const rawKey=String(remove.getAttribute('data-remove-id')||'').trim();if(title){const href=/^https?:\/\//i.test(rawKey)?rawKey:'';const workId=href?'':rawKey;const fresh={key:rawKey||(title+'|'+author),workId,title,author,href,seenAt:Date.now()};const fid=identity(fresh);const items=getItems().filter(x=>identity(x)!==fid);items.unshift(fresh);saveItems(items)}}}
     const trigger=e.target.closest?.('[data-open-recent-viewed]');if(trigger){e.preventDefault();const menu=document.getElementById('mobileMenuBackdrop');if(menu){menu.classList.remove('open');menu.setAttribute('aria-hidden','true')}open()}
