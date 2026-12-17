@@ -2001,7 +2001,7 @@ function readStore(){
   }catch(e){}
   return{version:1,works:{}};
 }
-function saveStore(data){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));window.dispatchEvent(new CustomEvent('dm:purchase-changed'));}catch(e){alert('구매기록을 저장하지 못했습니다.');}}
+function saveStore(data){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));window.dispatchEvent(new CustomEvent('dm:purchase-changed'));return true;}catch(e){alert('구매기록을 저장하지 못했습니다.');}}
 function getItems(){try{return(typeof state!=='undefined'&&Array.isArray(state.items))?state.items:[]}catch(e){return[]}}
 let masterCatalogCache=null,masterCatalogPromise=null;
 async function loadMasterCatalog(){
@@ -2370,8 +2370,30 @@ function dmScheduleFavoritePurchaseCleanup(attempt=0){
   if(attempt<80)setTimeout(()=>dmScheduleFavoritePurchaseCleanup(attempt+1),125);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>dmScheduleFavoritePurchaseCleanup(),{once:true});else dmScheduleFavoritePurchaseCleanup();
+function removePurchasedIdsFromEventLists(ids){
+  if(!ids.size)return;
+  const filter=arr=>Array.isArray(arr)?arr.filter(key=>!ids.has(String(key))):arr;
+  const listsKey='dm_favorite_lists_202608_onepick';
+  try{
+    const raw=localStorage.getItem(listsKey), data=raw&&JSON.parse(raw);
+    if(data?.lists&&typeof data.lists==='object'){
+      let changed=false;
+      Object.keys(data.lists).forEach(folder=>{
+        const before=data.lists[folder],after=filter(before);
+        if(Array.isArray(before)&&after.length!==before.length){data.lists[folder]=after;changed=true;}
+      });
+      if(changed)localStorage.setItem(listsKey,JSON.stringify(data));
+    }
+  }catch(e){}
+  for(const key of ['dm_favorites_202608_onepick','dm_202608_onepick_event_cart']){
+    try{
+      const raw=localStorage.getItem(key),before=raw&&JSON.parse(raw),after=filter(before);
+      if(Array.isArray(before)&&after.length!==before.length)localStorage.setItem(key,JSON.stringify(after));
+    }catch(e){}
+  }
+}
 function saveRecord(){
-  if(!formContext)return;const item=formContext.item;const store=readStore();let work=findStoredWork(item,store);let key=work?Object.keys(store.works).find(k=>store.works[k]===work):itemKey(item);if(!work){work={key,workId:String(item.workId??item.id??'').trim(),title:String(item.title||'').trim(),author:String(item.author||'').trim(),link:String(item.link||'').trim(),records:[]};store.works[key]=work}if(!Array.isArray(work.records))work.records=[];const amountRaw=document.getElementById('dmPurchaseAmount').value.trim(),discountRaw=document.getElementById('dmPurchaseDiscount').value.trim();const data={type:document.getElementById('dmPurchaseType').value,platform:document.getElementById('dmPurchasePlatform').value,platformOther:document.getElementById('dmPurchasePlatformOther').value.trim(),amount:amountRaw===''?'':Math.max(0,Math.round(Number(amountRaw)||0)),discount:discountRaw===''?'':Math.max(0,Math.min(100,Number(discountRaw)||0)),date:document.getElementById('dmPurchaseDate').value,memo:document.getElementById('dmPurchaseMemo').value.trim(),updatedAt:Date.now()};if(formContext.recordId){const idx=work.records.findIndex(r=>r.id===formContext.recordId);if(idx>=0)work.records[idx]={...work.records[idx],...data}}else work.records.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),createdAt:Date.now(),...data});saveStore(store);removePurchasedFromFavoriteViewNow(item);removePurchasedFromFavorites(item);closeBackdrop('dmPurchaseFormBackdrop');renderPurchaseList(item);
+  if(!formContext)return;const item=formContext.item;const store=readStore();let work=findStoredWork(item,store);let key=work?Object.keys(store.works).find(k=>store.works[k]===work):itemKey(item);if(!work){work={key,workId:String(item.workId??item.id??'').trim(),title:String(item.title||'').trim(),author:String(item.author||'').trim(),link:String(item.link||'').trim(),records:[]};store.works[key]=work}if(!Array.isArray(work.records))work.records=[];const amountRaw=document.getElementById('dmPurchaseAmount').value.trim(),discountRaw=document.getElementById('dmPurchaseDiscount').value.trim();const data={type:document.getElementById('dmPurchaseType').value,platform:document.getElementById('dmPurchasePlatform').value,platformOther:document.getElementById('dmPurchasePlatformOther').value.trim(),amount:amountRaw===''?'':Math.max(0,Math.round(Number(amountRaw)||0)),discount:discountRaw===''?'':Math.max(0,Math.min(100,Number(discountRaw)||0)),date:document.getElementById('dmPurchaseDate').value,memo:document.getElementById('dmPurchaseMemo').value.trim(),updatedAt:Date.now()};if(formContext.recordId){const idx=work.records.findIndex(r=>r.id===formContext.recordId);if(idx>=0)work.records[idx]={...work.records[idx],...data}}else work.records.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),createdAt:Date.now(),...data});const saved=saveStore(store);if(saved&&isMaster&&!formContext.recordId){const id=String(work.workId||item.workId||item.id||'').trim();if(/^W\d+$/i.test(id))removePurchasedIdsFromEventLists(new Set([id]));}removePurchasedFromFavoriteViewNow(item);removePurchasedFromFavorites(item);closeBackdrop('dmPurchaseFormBackdrop');renderPurchaseList(item);
   const wasNewPurchase=!formContext.recordId;
   if(wasNewPurchase&&document.body.classList.contains('dm-purchase-tab-mode')){
     const q=document.getElementById('dmPurchaseTabQuery'),pf=document.getElementById('dmPurchaseTabPlatform'),results=document.getElementById('dmPurchaseTabSearchResults');
