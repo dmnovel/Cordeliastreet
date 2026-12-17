@@ -2071,6 +2071,15 @@ html[data-theme=colorblind] #mega-benefits{--mb-accent:#005a8d;--mb-tint:#eff7ff
 .mb-foot p{margin:4px 0}
 .mb-foot strong{color:var(--mb-ink)}
 .mb-source{display:inline-block;margin-top:6px;color:var(--mb-accent);font-weight:700}
+@media(max-width:980px){
+  #mega-benefits #mega-benefits-title:focus{outline:none!important;box-shadow:none!important}
+  #mega-benefits .mb-tab,#mega-benefits .mb-tab[aria-selected=true],#mega-benefits .mb-tab:focus-visible{border:0!important;border-radius:0!important;outline:none!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent}
+  #mega-benefits .mb-body{padding:15px 20px 19px}
+  #mega-benefits .mb-period{margin-bottom:12px}
+  #mega-benefits .mb-table :is(th,td){padding:7px 12px;line-height:1.5}
+  #mega-benefits .mb-foot{margin-top:14px;line-height:1.7}
+  #mega-benefits .mb-foot p{margin:6px 0}
+}
 @media(max-width:980px){.event-mobile-top-row .mega-gift-btn{width:36px;min-width:36px}.event-mobile-top-row{gap:6px}main.page>header{padding-right:240px!important}}
 @media(max-width:360px){.event-mobile-top-row{gap:4px}.event-mobile-top-row .mega-gift-btn{width:34px;min-width:34px}.event-mobile-top-row .event-mobile-master-btn{padding:0 6px;font-size:11px}.event-mobile-top-row .event-recent-mobile-btn{padding:0 6px!important;font-size:11px!important} main.page>header{padding-right:226px!important}}
 </style></head><body><script id="event-tab-restore-prep-script">
@@ -2542,7 +2551,7 @@ render();
 </script>
 
 <dialog id="mega-benefits" aria-labelledby="mega-benefits-title">
-<div class="mb-surface"><div class="mb-head"><div class="mb-title-row"><h2 id="mega-benefits-title">🎁 메가맠다 포인트 혜택</h2><button type="button" class="mb-close" data-mb-close aria-label="닫기">×</button></div>
+<div class="mb-surface"><div class="mb-head"><div class="mb-title-row"><h2 id="mega-benefits-title" tabindex="-1">🎁 메가맠다 포인트 혜택</h2><button type="button" class="mb-close" data-mb-close aria-label="닫기">×</button></div>
 <div class="mb-tabs" role="tablist" aria-label="포인트 혜택 구분"><button type="button" class="mb-tab" role="tab" id="mb-tab-all" aria-controls="mb-pane-all" aria-selected="true" tabindex="0">누구나</button><span aria-hidden="true">ㅣ</span><button type="button" class="mb-tab" role="tab" id="mb-tab-day" aria-controls="mb-pane-day" aria-selected="false" tabindex="-1">첫날</button></div></div>
 <div class="mb-body">
 <section id="mb-pane-all" role="tabpanel" aria-labelledby="mb-tab-all" tabindex="0"><p class="mb-period">12/18~12/31 결제액 합산</p><table class="mb-table"><thead><tr><th scope="col">결제 금액</th><th scope="col">리디포인트</th></tr></thead><tbody><tr><th scope="row">5만 원 이상</th><td>2,500P</td></tr><tr><th scope="row">10만 원 이상</th><td>5,000P</td></tr><tr><th scope="row">20만 원 이상</th><td>10,000P</td></tr><tr><th scope="row">30만 원 이상</th><td>15,000P</td></tr><tr><th scope="row">40만 원 이상</th><td>20,000P</td></tr><tr><th scope="row">50만 원 이상</th><td>25,000P</td></tr><tr><th scope="row">60만 원 이상</th><td>30,000P</td></tr><tr><th scope="row">70만 원 이상</th><td>35,000P</td></tr><tr><th scope="row">80만 원 이상</th><td>40,000P</td></tr><tr><th scope="row">90만 원 이상</th><td>45,000P</td></tr><tr><th scope="row">100만 원 이상</th><td>50,000P</td></tr><tr><th scope="row">150만 원 이상</th><td>75,000P</td></tr><tr><th scope="row">200만 원 이상</th><td>100,000P</td></tr></tbody></table>
@@ -2568,7 +2577,10 @@ render();
     });
   });
   for(const b of document.querySelectorAll('[data-mega-gift]')) b.addEventListener('click',()=>{
-    if(d.open)return;trigger=b;d.showModal();select(tabs[0],true);
+    if(d.open)return;trigger=b;d.showModal();
+    const mobile=matchMedia('(max-width:980px)').matches;
+    select(tabs[0],!mobile);
+    if(mobile)d.querySelector('#mega-benefits-title').focus({preventScroll:true});
   });
   d.querySelector('[data-mb-close]').addEventListener('click',()=>d.close());
   d.addEventListener('click',e=>{if(e.target===d&&!d.querySelector('.mb-surface').contains(e.target)){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}});
