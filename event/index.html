@@ -2130,30 +2130,69 @@ document.addEventListener('click',function(e){
   const KEY='dm_recent_viewed_works_v1';
   const LIMIT=30;
   const norm=v=>String(v||'').trim().toLowerCase().replace(/\s+/g,'');
-  const cleanHref=v=>{try{const u=new URL(String(v||''),location.href);return (u.origin+u.pathname).replace(/\/$/,'')}catch{return String(v||'').split('?')[0].replace(/\/$/,'')}};
-  function identity(item){
-    const ta=norm(item?.title)+'|'+norm(item?.author);
-    if(ta!=='|')return 'ta:'+ta;
-    const href=cleanHref(item?.href);if(href)return 'href:'+href;
-    const wid=norm(item?.workId);if(wid)return 'id:'+wid;
-    return 'key:'+norm(item?.key);
+  const pair=i=>norm(i?.title)+'|'+norm(i?.author);
+  const work=v=>/^W\d+$/i.test(String(v||'').trim())?String(v).trim().toUpperCase():'';
+  function recentUrl(v){
+    try{const u=new URL(String(v||''));return /^https?:$/.test(u.protocol)?u.href:''}catch{return ''}
+  }
+  const linkKey=v=>recentUrl(v).split(/[?#]/)[0].replace(/\/$/,'');
+  const aliases={"\ub9c8\uc774\ub85c\ub9e8\ud2f1\ubc40\ud30c\uc774\uc5b4|\ub178\uc744":"W03685","\ub9c8\uc774\ub85c\ub9e8\ud2f1\ubc40\ud30c\uc774\uc5b4|\uc7a5\ub178\uc744":"W03685","\ubc94\uc758\uad74\uc5d0\ub294\uace0\uc591\uc774\uac00\uc0b0\ub2e4|\ud55c\uc190\uac00\ub77d":"W04127","\ubc94\uc758\uad74\uc5d0\ub294\uace0\uc591\uc774\uac00\uc0b0\ub2e4|\ud55c\uc21f\uac00\ub77d":"W04127","\uc288\uac00\uc0e4\uc6cc|\uc15c\ucf69":"W04826","\uc288\uac00\uc0e4\uc6cc(sugarshower)|\uc15c\ucf69":"W04826","\uc2a4\ud504\ub9c1\ub098\uc774\ud2b8(springnight)|\ub77c\uc5d0\ub974":"W04905","\uc2a4\ud504\ub9c1\ub098\uc787(springnight)|\ub77c\uc5d0\ub974":"W04905","\uc624\uc708\ubc31\uc791\uc758\uc808\ub95c\ub178\uc608|\uc138\uc77c\ub7ec\ud3ec,\uc138\uc77c\ub7ec\ud3ec":"W05547","\uc624\uc708\ubc31\uc791\uc758\uc808\ub95c\ub178\uc608|\uc138\uc77c\ub7ec\ud3ec":"W05547","\uc78a\ud78c\ubc24\uc758\uc2e0\ubd80|\uc6d0\uc601":"W11650","\uc78a\ud78c\ubc24\uc758\uc2e0\ubd80|\uc6d0\uc601(\u6e90\u6c38)":"W11650","\uc81c\ub85c\uc12c\uac8c\uc784|off":"W06218","\uc81c\ub85c\uc12c\uac8c\uc784|\uc624\ud504(off)":"W06218","\uc874\uc7ac\uc758\uc57d\uc810|off":"W06255","\uc874\uc7ac\uc758\uc57d\uc810|\uc624\ud504(off)":"W06255","\uc881\uc740\uc138\uacc4|201":"W08705","\uc881\uc740\uc138\uacc4|0201":"W08705","\ud0dc\uc790\ud0dc\ubd80|\uc18c\uc18c\ud589":"W06731","\ud0dc\uc790\ud0dc\ubd80|\uc18c\uc18c":"W06731","\ud130\ubdf8\ub7f0\ud2b8|\ub525\ud5c8\ube14":"W11414","\ud130\ubdf8\ub7f0\ud2b8(turbulent)|\ub525\ud5c8\ube14":"W11414","\ud14c\uc774\ubc0d\uc1fc\ud06c|\ub2ec\ub05d":"W06746","\ud14c\uc774\ubc0d\uc1fc\ud06c(tamingshock)|\ub2ec\ub05d":"W06746","\ud53d\uccd0\ud37c\ud399\ud2b8|\uc0ac\ud2f4":"W07023","\ud53d\uccd0\ud37c\ud399\ud2b8(pictureperfect)|\uc0ac\ud2f4":"W07023","\ud574\uc194\uc774\ub124\ubc31\ub3c4|\ub0a8\ubaa8\ub9ac":"W10149","\ud574\uc194\uc774\ub124\ubc31\ub3c4|\ubc30\uc778":"W10149","\ud604\uc2e4\uc740\ub4dc\ub77c\ub9c8\ubcf4\ub2e4\ub354\ud558\ub2e4\ub2c8|\uae40\ub09c\ub85c":"W01830","\ud604\uc2e4\uc740\ub4dc\ub77c\ub9c8\ubcf4\ub2e4\ub354\ud558\ub2e4\ub354\ub2c8|\uae40\ub09c\ub85c":"W01830"};
+  let lastCatalog,catalogIds,catalogLinks,catalogNames;
+  function byCatalog(item){
+    const catalog=window.__dmState?.items;
+    if(!catalog?.length)return;
+    if(catalog!==lastCatalog){
+      lastCatalog=catalog;catalogIds=new Map();catalogLinks=new Map();catalogNames=new Map();
+      const add=(map,k,row)=>{
+        if(!k)return;
+        if(!map.has(k))map.set(k,row);else if(map.get(k)?.workId!==row.workId)map.set(k,null);
+      };
+      for(const row of catalog){
+        add(catalogIds,work(row.workId),row);
+        add(catalogLinks,linkKey(row.link),row);
+        add(catalogNames,pair(row),row);
+      }
+    }
+    const id=work(item.workId)||work(item.key);
+    return id?catalogIds.get(id):catalogLinks.get(linkKey(item.href))||catalogNames.get(pair(item));
+  }
+  function hydrate(item){
+    const row=byCatalog(item);
+    const id=work(item.workId)||work(item.key)||work(row?.workId)||work(aliases[pair(item)]);
+    return {...item,workId:id,href:recentUrl(item.href)||recentUrl(row?.link)};
   }
   function dedupe(raw){
-    const arr=Array.isArray(raw)?raw:[];const seen=new Set();const out=[];
-    for(const item of arr){if(!item||typeof item!=='object')continue;const id=identity(item);if(!id||seen.has(id))continue;seen.add(id);out.push(item);if(out.length>=LIMIT)break}
-    return out;
+    const rows=(Array.isArray(raw)?raw:[]).filter(i=>i&&typeof i==='object').map(hydrate);
+    const idsByName=new Map();
+    for(const row of rows){
+      const name=pair(row);if(name==='|'||!row.workId)continue;
+      const set=idsByName.get(name)||new Set();set.add(row.workId);idsByName.set(name,set);
+    }
+    const seen=new Map();
+    for(const row of rows){
+      const name=pair(row),ids=idsByName.get(name);
+      const id=row.workId||(ids?.size===1?[...ids][0]:'');
+      const href=linkKey(row.href);
+      const k=id?'id:'+id:name!=='|'?'name:'+name:href?'link:'+href:row.key?'key:'+row.key:'';
+      if(!k)continue;
+      if(!seen.has(k))seen.set(k,id?{...row,workId:id}:row);
+      else if(!seen.get(k).href&&row.href)seen.get(k).href=row.href;
+    }
+    return [...seen.values()].slice(0,LIMIT);
   }
-  const getItems=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');const d=dedupe(v);if(JSON.stringify(d)!==JSON.stringify(v))localStorage.setItem(KEY,JSON.stringify(d));return d}catch{return []}};
-  const saveItems=v=>{try{localStorage.setItem(KEY,JSON.stringify(dedupe(v).slice(0,LIMIT)))}catch{}};
+  const readItems=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}};
+  const saveItems=v=>{try{localStorage.setItem(KEY,JSON.stringify(dedupe(v)))}catch{}};
+  const getItems=()=>{const v=readItems(),d=dedupe(v);if(JSON.stringify(d)!==JSON.stringify(v))saveItems(d);return d};
+  function remember(title,author,href,workId){
+    if(!title)return;
+    saveItems([{key:workId||href||(title+'|'+author),workId,title,author,href,seenAt:Date.now()},...getItems()]);
+  }
   function rememberFromCard(card,linkEl){
     if(!card)return;
     const title=String(card.querySelector('.book-title')?.textContent||'').trim();
     const author=String(card.querySelector('.book-meta')?.textContent||'').trim();
     const href=String(linkEl?.href||card.querySelector('.book-title[href]')?.href||card.querySelector('.book-cover[href]')?.href||'').trim();
-    const workId=String(card.dataset.workId||'').trim();
-    if(!title)return;
-    const fresh={key:workId||href||(title+'|'+author),workId,title,author,href,seenAt:Date.now()};
-    const fid=identity(fresh);const items=getItems().filter(x=>identity(x)!==fid);items.unshift(fresh);saveItems(items);
+    remember(title,author,href,card.dataset.workId||'');
   }
   function render(){
     const list=document.getElementById('recentViewedList');if(!list)return;
@@ -2167,21 +2206,22 @@ document.addEventListener('click',function(e){
   document.addEventListener('click',function(e){
     const link=e.target.closest?.('.book-title[href],.book-cover[href]');if(link)rememberFromCard(link.closest('.card'),link);
     const pickLink=e.target.closest?.('.tp-card a.tp-entry[href]');
-    if(pickLink){
-      const title=String(pickLink.querySelector('.tp-title')?.textContent||'').trim();
-      const author=String(pickLink.querySelector('.tp-author')?.textContent||'').trim();
-      const href=pickLink.href;
-      if(title&&href){
-        const fid=identity({title,author});
-        const items=getItems();
-        const prior=items.find(item=>identity(item)===fid);
-        const workId=prior?.workId||'';
-        const fresh={key:prior?.key||workId||href,workId,title,author,href,seenAt:Date.now()};
-        saveItems([fresh,...items.filter(item=>identity(item)!==fid)]);
+    if(pickLink)remember(String(pickLink.querySelector('.tp-title')?.textContent||'').trim(),String(pickLink.querySelector('.tp-author')?.textContent||'').trim(),pickLink.href,'');
+    const action=e.target.closest?.('.history-btn,.favorite-toggle,.favorite-action-btn,.cart-btn');if(action&&!action.disabled&&!action.classList.contains('disabled'))rememberFromCard(action.closest('.card'),null);
+    const remove=e.target.closest?.('.remove-btn[data-remove-id]');
+    if(remove){
+      const row=remove.closest('.cart-item');
+      if(row){
+        const id=String(remove.getAttribute('data-remove-id')||'').trim();
+        const href=recentUrl(id);
+        const item=byCatalog({workId:work(id),href});
+        const title=item?.title||String(row.querySelector('.cart-item-title')?.textContent||'').trim();
+        const author=item?.author||String(row.querySelector('.cart-item-meta')?.textContent||'').split('·')[0].trim();
+        const canonical=work(id)||work(item?.workId);
+        const previous=getItems().find(r=>canonical?r.workId===canonical:href&&linkKey(r.href)===linkKey(href));
+        remember(title,author,previous?.href||item?.link||href,canonical);
       }
     }
-    const action=e.target.closest?.('.history-btn,.favorite-toggle,.favorite-action-btn,.cart-btn');if(action&&!action.disabled&&!action.classList.contains('disabled'))rememberFromCard(action.closest('.card'),null);
-    const remove=e.target.closest?.('.remove-btn[data-remove-id]');if(remove){const row=remove.closest?.('.cart-item');if(row){const title=String(row.querySelector('.cart-item-title')?.textContent||'').trim();const meta=String(row.querySelector('.cart-item-meta')?.textContent||'').trim();const author=meta.split('·')[0].trim();const rawKey=String(remove.getAttribute('data-remove-id')||'').trim();if(title){const href=/^https?:\/\//i.test(rawKey)?rawKey:'';const workId=href?'':rawKey;const fresh={key:rawKey||(title+'|'+author),workId,title,author,href,seenAt:Date.now()};const fid=identity(fresh);const items=getItems().filter(x=>identity(x)!==fid);items.unshift(fresh);saveItems(items)}}}
     const trigger=e.target.closest?.('[data-open-recent-viewed]');if(trigger){e.preventDefault();const menu=document.getElementById('mobileMenuBackdrop');if(menu){menu.classList.remove('open');menu.setAttribute('aria-hidden','true')}open()}
   },true);
   document.getElementById('recentViewedClose')?.addEventListener('click',close);
