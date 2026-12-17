@@ -2072,6 +2072,10 @@ html[data-theme=colorblind] #mega-benefits{--mb-accent:#005a8d;--mb-tint:#eff7ff
 .mb-foot strong{color:var(--mb-ink)}
 .mb-source{display:inline-block;margin-top:6px;color:var(--mb-accent);font-weight:700}
 @media(max-width:980px){
+  .event-mobile-top-row .mega-gift-btn{--mb-gift-idle-border:#e5e7eb;--mb-gift-idle-bg:#fff;-webkit-tap-highlight-color:transparent}
+  html[data-theme=dark] .event-mobile-top-row .mega-gift-btn{--mb-gift-idle-border:#4a4a52;--mb-gift-idle-bg:#2a2a2f}
+  html[data-theme=colorblind] .event-mobile-top-row .mega-gift-btn{--mb-gift-idle-border:#9aa0a6}
+  .event-mobile-top-row .mega-gift-btn:is(.mb-pointer-return,:focus,:active,:hover){outline:none!important;border-color:var(--mb-gift-idle-border)!important;box-shadow:0 1px 5px rgba(0,0,0,.035)!important;background:var(--mb-gift-idle-bg)!important}
   #mega-benefits #mega-benefits-title:focus{outline:none!important;box-shadow:none!important}
   #mega-benefits .mb-tab,#mega-benefits .mb-tab[aria-selected=true],#mega-benefits .mb-tab:focus-visible{border:0!important;border-radius:0!important;outline:none!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent}
   #mega-benefits .mb-body{padding:15px 20px 19px}
@@ -2563,7 +2567,7 @@ render();
 (()=>{
   const d=document.getElementById('mega-benefits');
   const tabs=[...d.querySelectorAll('[role="tab"]')];
-  let trigger=null;
+  let trigger=null,restoreFromPointer=false;
   function select(tab,focus){
     for(const button of tabs){const yes=button===tab;button.setAttribute('aria-selected',String(yes));button.tabIndex=yes?0:-1;document.getElementById(button.getAttribute('aria-controls')).hidden=!yes;}
     d.scrollTop=0;
@@ -2576,14 +2580,26 @@ render();
       if(next<0)return;e.preventDefault();select(tabs[next],true);
     });
   });
-  for(const b of document.querySelectorAll('[data-mega-gift]')) b.addEventListener('click',()=>{
-    if(d.open)return;trigger=b;d.showModal();
-    const mobile=matchMedia('(max-width:980px)').matches;
-    select(tabs[0],!mobile);
-    if(mobile)d.querySelector('#mega-benefits-title').focus({preventScroll:true});
-  });
+  for(const b of document.querySelectorAll('[data-mega-gift]')){
+    b.addEventListener('blur',()=>b.classList.remove('mb-pointer-return'));
+    b.addEventListener('keydown',()=>b.classList.remove('mb-pointer-return'));
+    b.addEventListener('click',e=>{
+      if(d.open)return;
+      trigger=b;
+      const mobile=matchMedia('(max-width:980px)').matches;
+      restoreFromPointer=mobile && b.closest('.event-mobile-top-row')!==null && e.detail>0;
+      d.showModal();select(tabs[0],!mobile);
+      if(mobile)d.querySelector('#mega-benefits-title').focus({preventScroll:true});
+    });
+  }
   d.querySelector('[data-mb-close]').addEventListener('click',()=>d.close());
   d.addEventListener('click',e=>{if(e.target===d&&!d.querySelector('.mb-surface').contains(e.target)){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}});
-  d.addEventListener('close',()=>{if(trigger?.isConnected)trigger.focus({preventScroll:true});trigger=null});
+  d.addEventListener('close',()=>{
+    if(trigger?.isConnected){
+      trigger.classList.toggle('mb-pointer-return',restoreFromPointer);
+      trigger.focus({preventScroll:true});
+    }
+    trigger=null;restoreFromPointer=false;
+  });
 })();
 </script></body></html>
