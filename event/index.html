@@ -2879,6 +2879,9 @@ html[data-theme="dark"] #masterWishDialog #masterWishChoose{background:transpare
   const choices=$('masterWishFolderChoices'), chooseNote=$('masterWishChooseNotice');
   const DEFAULT_FOLDERS=['fav1','fav2','fav3'];
   let matches=[], rendered=0;
+  function trackSummon(event, params={}){
+    try{if(typeof window.gtag==='function')window.gtag('event',event,{page_title:document.title,...params});}catch{}
+  }
   const storage=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}};
   const work=i=>String(i.workId||i.id||'');
   const listing=i=>String(i.listingId||work(i));
@@ -2958,6 +2961,7 @@ html[data-theme="dark"] #masterWishDialog #masterWishChoose{background:transpare
     if(!plan){chooseNote.textContent='이벤트 찜 목록을 불러오지 못했어요.';return}
     if(!plan.ids.length){updateImport();return}
     if(!commitFavorites(plan)){chooseNote.textContent='이벤트 찜을 저장하지 못했어요.';return}
+    trackSummon('wish_summon_import',{folder_count:selected.size,work_count:plan.ids.length});
     impNote.textContent=plan.name+'에 '+plan.ids.length.toLocaleString('ko-KR')+'개 추가했어요.';
     chooseDialog.close();
   }
@@ -3047,6 +3051,7 @@ html[data-theme="dark"] #masterWishDialog #masterWishChoose{background:transpare
     if(!window.__dmState?.items?.length){note.textContent='행사 목록을 불러오는 중이에요.'}
     else note.textContent='';
     render();dialog.showModal();
+    trackSummon('wish_summon_open');
   });
   close.addEventListener('click',()=>dialog.close());
   dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
@@ -3056,6 +3061,7 @@ html[data-theme="dark"] #masterWishDialog #masterWishChoose{background:transpare
     if(!dialog.open||chooseDialog.open)return;
     paintChoices();
     chooseDialog.showModal();
+    trackSummon('wish_summon_folder_open');
     updateImport();
   });
   choices.addEventListener('change',e=>{
@@ -3077,6 +3083,7 @@ html[data-theme="dark"] #masterWishDialog #masterWishChoose{background:transpare
     const removing=alreadySaved(item,plan.keys);
     if(!removing&&!plan.ids.length){refreshButtons();return}
     if(!commitFavorites(plan,removing?item:undefined)){note.textContent='이벤트 찜을 저장하지 못했어요.';return}
+    trackSummon(removing?'wish_summon_remove':'wish_summon_add',{work_id:work(item)});
     note.textContent=removing?item.title+'의 이벤트 찜을 해제했어요.':plan.name+'에 '+item.title+'을(를) 찜했어요.';
     refreshButtons();
   });
