@@ -2678,6 +2678,71 @@ body.favorite-mode:not(.cart-mode) #favoriteListBar :is(#favListMenuBtn,#favList
 })();
 </script>
 <style id="saldeul-favorite-logo-space">body.favorite-mode:not(.cart-mode):not(.dm-purchase-tab-mode) main#top > header{padding-bottom:12px}</style>
+<script id="saldeul-title-symbol-search">
+(()=>{
+  'use strict';
+  const compact = (value)=>String(value).normalize('NFKC').toLowerCase().replace(/[\p{P}\p{S}\s]/gu,'');
+  const queries = new Map();
+  function matchesCompact(title,query){
+    let needle=queries.get(query);
+    if(needle===undefined){
+      needle=compact(query);
+      if(queries.size>=64)queries.clear();
+      queries.set(query,needle);
+    }
+    return needle.length>=2 && title.includes(needle);
+  }
+  class SearchTitle extends String{
+    #compact;
+    constructor(value){super(value);this.#compact=compact(value)}
+    includes(query,position){
+      return super.includes(query,position) || (!position && matchesCompact(this.#compact,query));
+    }
+  }
+  let catalog;
+  const installed=new WeakSet();
+  function install(item){
+    if(installed.has(item))return;
+    const d=Object.getOwnPropertyDescriptor(item,'_titleNorm');
+    if(!d?.configurable)return;
+    // The master has an existing contextual title alias; leave it in charge.
+    if(item.workId==='W11855' && document.getElementById('saldeul-milgal-202512') && !d.get)return;
+    const raw=item._titleNorm;
+    if(typeof raw!=='string')return;
+    installed.add(item);
+    let original=raw;
+    let value=new SearchTitle(raw);
+    Object.defineProperty(item,'_titleNorm',{
+      configurable:true,enumerable:d.enumerable,
+      get(){
+        const current=d.get?d.get.call(this):original;
+        if(typeof current!=='string')return current;
+        if(current!==String(value))value=new SearchTitle(current);
+        return value;
+      },
+      set: d.set ? function(v){d.set.call(this,v)} : d.writable ? function(v){original=v} : undefined
+    });
+  }
+  let mil;
+  function ensure(){
+    const items=window.__dmState?.items;
+    if(!Array.isArray(items)||!items.length)return;
+    if(items!==catalog){
+      catalog=items;
+      for(const item of items)install(item);
+      mil=items.find(i=>i.workId==='W11855');
+    }
+    if(mil)install(mil);
+  }
+  const list=document.getElementById('list');
+  if(list)new MutationObserver(ensure).observe(list,{childList:true});
+  document.addEventListener('click',ensure,true);
+  document.addEventListener('keydown',ensure,true);
+  document.addEventListener('input',ensure,true);
+  document.addEventListener('change',ensure,true);
+  ensure();
+})();
+</script>
 </body></html>
 
 <style>
