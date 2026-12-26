@@ -2824,11 +2824,15 @@ html[data-theme="dark"] #pouch-event-notice .pouch-image-frame{background:#40444
 (()=>{
  const dlg=document.getElementById('pouch-event-notice'), existing=document.getElementById('eventPagePopupBackdrop');
  if(!dlg || !dlg.showModal)return;
+ const expiresAt=Date.parse('2026-12-27T15:00:00+09:00');
+ const expired=()=>Date.now()>=expiresAt;
  const key='dm_pouch_event_20261226_snooze';
  const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
- let shown=false,timer,observer;
+ let shown=false,timer,observer,expiryTimer;
+ function hideExpired(){if(!expired())return;shown=true;observer?.disconnect();clearTimeout(timer);clearTimeout(expiryTimer);if(dlg.open)dlg.close();}
  const snoozed=()=>{try{return localStorage.getItem(key)===today()}catch{return false}};
  function maybeShow(){
+   if(expired()){hideExpired();return;}
    if(shown||snoozed())return;
    if(!document.documentElement.hasAttribute('data-pc-event-ready'))return;
    if(existing?.classList.contains('open'))return;
@@ -2838,7 +2842,10 @@ html[data-theme="dark"] #pouch-event-notice .pouch-image-frame{background:#40444
  dlg.querySelector('#pouch-event-x').addEventListener('click',()=>dlg.close());
  dlg.querySelector('#pouch-event-snooze').addEventListener('click',()=>{try{localStorage.setItem(key,today())}catch{};dlg.close()});
  dlg.querySelector('#pouch-event-link').addEventListener('click',()=>dlg.close());
- if(snoozed())return;
+ if(expired()||snoozed())return;
+ expiryTimer=setTimeout(hideExpired,Math.max(0,expiresAt-Date.now()));
+ document.addEventListener("visibilitychange",hideExpired);
+ window.addEventListener("pageshow",hideExpired);
  observer=new MutationObserver(maybeShow);
  observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-pc-event-ready']});
  if(existing)observer.observe(existing,{attributes:true,attributeFilter:['class','aria-hidden']});
